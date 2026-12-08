@@ -69,7 +69,8 @@ h2 { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -.025e
 .pot { display: grid; justify-items: center; max-width: 100%; }
 #fleur { width: 340px; max-width: 100%; aspect-ratio: 340 / 380; margin-bottom: -6px; display: block; pointer-events: none; }
 #pouce { position: relative; width: 128px; height: 128px; border-radius: 50%; border: 2px solid var(--aube); background: var(--nuit); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --s: .9; --o: .3; --t: .8s; }
-#pouce::before { content: ""; position: absolute; inset: -56px; border-radius: 50%; background: radial-gradient(circle, rgb(255 201 138 / .95) 0 22%, rgb(243 154 134 / .5) 46%, rgb(243 154 134 / 0) 70%); transform: scale(var(--s)); opacity: var(--o); transition: transform var(--t) ease-in-out, opacity var(--t) ease-in-out; }
+#pouce.ouverte { touch-action: pan-y; }
+#pouce::before { content: ""; pointer-events: none; position: absolute; inset: -56px; border-radius: 50%; background: radial-gradient(circle, rgb(255 201 138 / .95) 0 22%, rgb(243 154 134 / .5) 46%, rgb(243 154 134 / 0) 70%); transform: scale(var(--s)); opacity: var(--o); transition: transform var(--t) ease-in-out, opacity var(--t) ease-in-out; }
 #souffle { min-height: 3.2em; font-size: 1.375rem; line-height: 1.4; font-weight: 500; text-wrap: balance; }
 .fin { font-size: 1.75rem; line-height: 1.25; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
 .fin span { display: block; color: var(--aube); }
@@ -376,7 +377,7 @@ h2 { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -.025e
     const [mot, t, s, o, v] = PAS[i % PAS.length];
     souffle.textContent = mot; lueur(s, o, t); pousse = v; minuteur = setTimeout(etape, t, i + 1);
   }
-  function eclose() { tenu = false; clearTimeout(minuteur); souffle.textContent = FIN; lueur(1.5, 1, 2500); }
+  function eclose() { pouce.classList.add("ouverte"); tenu = false; clearTimeout(minuteur); souffle.textContent = FIN; lueur(1.5, 1, 2500); }
   const tenir = () => { if (tenu) return; tenu = true; clearTimeout(minuteur); etape(0); };
   const lacher = () => {
     if (!tenu) return;
@@ -401,7 +402,7 @@ h2 { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -.025e
   pouce.addEventListener("keyup", lacher);
   pouce.addEventListener("contextmenu", e => e.preventDefault());
   // Sur téléphone : ni loupe, ni texte sélectionné, ni zoom pendant les gestes.
-  for (const el of [buee, pouce]) el.addEventListener("touchstart", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  for (const el of [buee, pouce]) el.addEventListener("touchstart", e => { if (e.cancelable && !el.classList.contains("ouverte")) e.preventDefault(); }, { passive: false });
 })();
 </script>
 <script>
@@ -574,7 +575,7 @@ h2 { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -.025e
   function lancer() { if (tourne || !visible || etat === "attente") return; tourne = true; avant = performance.now(); requestAnimationFrame(boucle); }
   function taille() { const d = Math.min(devicePixelRatio || 1, 2); W = toile.clientWidth || 390; toile.width = W * d; toile.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); dessine(); }
 
-  function demarrer() { if (etat === "fin" && fete < 1.2) return; neuf(); etat = "joue"; jeu.classList.add("joue"); $("bravo").hidden = true; lancer(); toile.focus({ preventScroll: true }); }
+  function demarrer() { if (etat === "fin" && fete < 1.2) return; neuf(); etat = "joue"; jeu.classList.add("joue"); $("bravo").hidden = true; lancer(); toile.focus({ preventScroll: true }); jeu.scrollIntoView({ block: "center", behavior: "smooth" }); }
   $("jouer").addEventListener("click", demarrer);
   toile.addEventListener("pointerdown", sauter);
   toile.addEventListener("keydown", e => { if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); if (!e.repeat) sauter(); } });
