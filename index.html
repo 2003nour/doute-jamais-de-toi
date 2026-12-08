@@ -59,6 +59,20 @@ summary::-webkit-details-marker { display: none; }
 details[open] .carreaux { border-color: var(--encre); background: linear-gradient(var(--encre), var(--encre)) center / 2px 100% no-repeat, linear-gradient(var(--encre), var(--encre)) center / 100% 2px no-repeat, var(--lait); }
 details p { padding: 2px 18px 22px 58px; }
 
+.niveau { display: grid; gap: 20px; }
+.jeu { position: relative; height: 400px; margin-inline: -24px; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#partie { width: 100%; height: 100%; display: block; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+#partie:focus-visible { outline-offset: -4px; }
+.jeu.joue #partie { touch-action: none; }
+.jeu.joue .carton { display: none; }
+.carton { position: absolute; inset: 16px 16px 11px; display: grid; justify-items: center; align-content: space-between; text-align: center; pointer-events: none; }
+#jouer { grid-row: 2; }
+.carton { grid-template-rows: 1fr auto; align-items: start; }
+.carton p { padding: 12px 20px; background: rgb(22 50 63 / .88); border-radius: 4px; font-size: 1.125rem; line-height: 1.4; }
+.carton p b { display: block; font-size: 1.625rem; line-height: 1.2; letter-spacing: -.02em; color: var(--aube); }
+#jouer { pointer-events: auto; min-height: 52px; padding: 10px 32px; border: 0; border-radius: 4px; background: var(--aube); color: var(--encre); font-size: 1.1875rem; font-weight: 700; }
+@media (min-width: 640px) { .jeu { margin-inline: 0; border-radius: 4px; } }
+
 .main { display: grid; justify-items: center; gap: 56px; text-align: center; padding-block: 40px 0; }
 .main h2 { max-width: 15ch; }
 .pot { display: grid; justify-items: center; max-width: 100%; }
@@ -114,6 +128,15 @@ details p { padding: 2px 18px 22px 58px; }
           <p>Pose tout. Bois un verre d’eau, mets-toi sous un plaid, et laisse ton téléphone loin de toi (après m’avoir écrit). T’as rien à prouver ce soir.</p></details>
         <details><summary><span class="carreaux"></span>tu veux un câlin</summary>
           <p>Ferme les yeux. Mes bras autour de toi, et on dit rien pendant une minute entière. Celui-là est à récupérer en vrai, sans date limite.</p></details>
+      </div>
+    </section>
+
+    <section class="niveau">
+      <h2>Un petit niveau, rien que pour toi</h2>
+      <p>Touche l’écran pour sauter. Saute sur les doutes, tape dans les fenêtres. Tu peux pas perdre, j’ai tout prévu.</p>
+      <div class="jeu" id="jeu">
+        <canvas id="partie" tabindex="0" role="img" aria-label="Un petit soleil qui court vers une maison allumée"></canvas>
+        <div class="carton" id="carton"><p id="bravo" aria-live="polite" hidden></p><button id="jouer" type="button">Jouer</button></div>
       </div>
     </section>
 
@@ -402,6 +425,185 @@ details p { padding: 2px 18px 22px 58px; }
   pouce.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); tenir(); } });
   pouce.addEventListener("keyup", lacher);
   pouce.addEventListener("contextmenu", e => e.preventDefault());
+})();
+</script>
+<script>
+// Le petit niveau : le soleil court tout seul, on touche pour sauter. Rien ne fait perdre.
+(() => {
+  const $ = id => document.getElementById(id), jeu = $("jeu"), toile = $("partie"), c = toile.getContext("2d");
+  const H = 400, SOL = 326, VITESSE = 112, ARRIVEE = 3300, GRAV = 1500, SAUT = 560;
+  const TROUS = [[1010, 1066], [2120, 2180]];
+  const MARCHES = [3030, 3062, 3094, 3126];
+  const FENETRES = [[400, "courageuse"], [850, "drôle"], [1430, "forte"], [1930, "belle"], [2680, "capable"]];
+  const DOUTES = [[630, "et si je rate ?", "et alors ?"], [1240, "je suis nulle", "n’importe quoi"], [1720, "j’y arriverai pas", "mais si !"], [2430, "pas assez bien", "largement assez"], [2890, "et si…", "et si ça marchait ?"]];
+  const POLICE = '"Bricolage Grotesque", "Avenir Next", sans-serif';
+  let W = 390, etat = "attente", j, fenetres, doutes, coeurs, fleurs, mots, eclats, pris, temps = 0, avant = 0, visible = false, tourne = false, fete = 0;
+
+  const trou = x => TROUS.find(([a, b]) => x > a && x < b);
+  const sol = x => SOL - 17 * MARCHES.filter(m => x >= m).length;
+  const mele = (a, b, t) => a + (b - a) * t, ton = (a, b, t) => `rgb(${a.map((v, i) => Math.round(mele(v, b[i], t)))})`;
+
+  function neuf() {
+    j = { x: 60, y: SOL, vy: 0, sol: true, ecrase: 0, nuage: 0, tampon: 0, grace: 0 };
+    fenetres = FENETRES.map(([x, mot]) => ({ x, mot, t: -1 }));
+    doutes = DOUTES.map(([x, mot, rep]) => ({ x, mot, rep, t: -1 }));
+    coeurs = []; mots = []; eclats = []; pris = 0; fete = 0;
+    for (let x = 220; x < 2980; x += 108) if (![...FENETRES, ...DOUTES].some(([a]) => Math.abs(a - x) < 60) && !TROUS.some(([a, b]) => x > a - 60 && x < b + 60)) coeurs.push({ x, y: SOL - 22 });
+    for (const [a, b] of TROUS) for (let i = -1; i <= 1; i++) coeurs.push({ x: (a + b) / 2 + i * 34, y: SOL - 82 + Math.abs(i) * 20 });
+    fleurs = [];
+    for (let x = 90, n = 0; x < ARRIVEE + 160; x += 37 + (n * 29) % 31, n++) if (!trou(x - 8) && !trou(x + 8) && !MARCHES.some(m => Math.abs(m - x) < 10)) fleurs.push({ x, h: 9 + (n * 7) % 9, k: n % 3, t: 0 });
+  }
+
+  function dire(x, y, mot, fort) { mots.push({ x, y, mot, fort, t: 0 }); }
+  function pluie(x, y, n) { for (let i = 0; i < n; i++) { const a = -Math.PI * (.1 + .8 * Math.random()), v = 60 + Math.random() * 150; eclats.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, r: 4 + Math.random() * 4 }); } }
+  function sauter() { if (etat === "joue") j.tampon = .16; }
+
+  function avance(dt) {
+    temps += dt;
+    for (const f of fleurs) if (f.x < j.x - 4 && f.t < 1) f.t = Math.min(1, f.t + dt * 2.6);
+    for (const m of mots) m.t += dt;
+    mots = mots.filter(m => m.t < 2.2);
+    for (const e of eclats) { e.t += dt; e.vy += 260 * dt; e.x += e.vx * dt; e.y += e.vy * dt; }
+    eclats = eclats.filter(e => e.t < 1.5);
+    for (const f of fenetres) if (f.t >= 0) f.t += dt;
+    for (const d of doutes) if (d.t >= 0) d.t += dt;
+    j.ecrase = Math.max(0, j.ecrase - dt * 5);
+    if (etat === "fin") { fete += dt; if (fete < 3.5 && Math.random() < dt * 5) pluie(ARRIVEE + (Math.random() - .5) * 200, sol(ARRIVEE) - 110, 2); }
+    if (etat !== "joue") return;
+
+    j.x += VITESSE * dt; j.tampon -= dt; j.grace = j.sol ? .12 : j.grace - dt;
+    if (j.nuage > 0) {
+      j.nuage -= dt; j.vy = 0; j.y += (SOL - 58 - j.y) * Math.min(1, dt * 6);
+      if (j.nuage <= 0 && trou(j.x + 14)) j.nuage = .05;
+    } else {
+      if (j.tampon > 0 && j.grace > 0) { j.vy = -SAUT; j.sol = false; j.tampon = j.grace = 0; }
+      j.vy += GRAV * dt; j.y += j.vy * dt;
+      const g = sol(j.x);
+      if (!trou(j.x) && j.y >= g && j.y < g + 24) {
+        if (j.sol && j.y > g + 12) { j.vy = -190; j.y = g; j.sol = false; }
+        else { if (!j.sol) j.ecrase = Math.min(1, j.vy / 500); j.y = g; j.vy = 0; j.sol = true; }
+      } else j.sol = false;
+      if (j.y > SOL + 24) { j.nuage = .75; j.sol = false; dire(j.x + 40, SOL - 110, "Je te tiens.", true); }
+    }
+    for (const f of fenetres) if (f.t < 0 && j.vy < 0 && Math.abs(j.x - f.x) < 38 && j.y - 32 < SOL - 92) { f.t = 0; j.vy = 60; pris++; pluie(f.x, SOL - 130, 7); dire(f.x, SOL - 146, f.mot, true); }
+    for (const d of doutes) if (d.t < 0 && Math.abs(j.x - d.x) < 27 && j.y > SOL - 40) {
+      d.t = 0; pluie(d.x, SOL - 24, 10); dire(d.x + 20, SOL - 138, d.rep, true); j.vy = j.y < SOL - 2 ? -420 : -300; j.sol = false; j.y = Math.min(j.y, SOL - 1);
+    }
+    coeurs = coeurs.filter(k => { if (Math.hypot(k.x - j.x, k.y - (j.y - 16)) > 33) return true; pris++; pluie(k.x, k.y, 2); return false; });
+    if (j.x >= ARRIVEE) finir();
+  }
+
+  function finir() {
+    etat = "fin"; j.x = ARRIVEE; j.y = sol(ARRIVEE); j.vy = 0; pluie(ARRIVEE, j.y - 60, 26);
+    $("bravo").hidden = false; $("bravo").innerHTML = `<b>T’as réussi.</b>Évidemment. J’ai jamais douté.<br>${pris} cœurs dans la poche.`;
+    $("jouer").textContent = "Rejouer"; jeu.classList.remove("joue");
+  }
+
+  function coeur(x, y, r, couleur) {
+    c.fillStyle = couleur; c.beginPath(); c.moveTo(x, y + r);
+    c.bezierCurveTo(x - r * 1.7, y - r * .2, x - r * .8, y - r * 1.35, x, y - r * .4);
+    c.bezierCurveTo(x + r * .8, y - r * 1.35, x + r * 1.7, y - r * .2, x, y + r); c.fill();
+  }
+  function rond(x, y, r, couleur) { c.fillStyle = couleur; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  function ecrit(mot, x, y, t, couleur) {
+    c.font = `700 ${t}px ${POLICE}`; c.textAlign = "center"; c.lineJoin = "round";
+    const l = c.measureText(mot).width / 2 + 8; x = Math.max(l, Math.min(W - l, x));
+    c.strokeStyle = "#16323f"; c.lineWidth = 5; c.strokeText(mot, x, y); c.fillStyle = couleur; c.fillText(mot, x, y);
+  }
+
+  function dessine() {
+    const jour = Math.max(0, Math.min(1, (j.x - 60) / (ARRIVEE - 60))), l = jour * jour * (3 - 2 * jour);
+    const cam = Math.min(j.x - W * .3, ARRIVEE + 110 - W), X = x => x - cam;
+    const ciel = c.createLinearGradient(0, 0, 0, SOL);
+    ciel.addColorStop(0, ton([13, 34, 47], [242, 170, 149], l)); ciel.addColorStop(1, ton([44, 84, 101], [255, 230, 184], l));
+    c.fillStyle = ciel; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 34; i++) { c.globalAlpha = (1 - l) ** 2 * (.5 + .4 * Math.sin(temps * 1.5 + i)); rond((i * i * 61.8 + i * 23) % W, (i * i * 37.1 + i * 71) % 215 + 8, i % 5 ? 1 : 1.7, "#fff3e2"); }
+    c.globalAlpha = 1;
+    [[.15, 246, 28, [26, 58, 73], [223, 160, 138]], [.35, 282, 18, [24, 53, 67], [122, 128, 138]]].forEach(([v, y, a, n, d], k) => {
+      c.fillStyle = ton(n, d, l); c.beginPath(); c.moveTo(0, H);
+      for (let x = 0; x <= W + 8; x += 8) { const w = x + cam * v; c.lineTo(x, y + Math.sin(w * .011 + k * 2) * a + Math.sin(w * .027) * a * .35); }
+      c.lineTo(W, H); c.fill();
+    });
+
+    // Le sol, les marches, les trous.
+    const bords = [cam - 20, ...TROUS.flat(), ...MARCHES, ARRIVEE + 400].filter(x => x >= cam - 20).sort((a, b) => a - b);
+    for (let i = 0; i < bords.length - 1; i++) {
+      const a = bords[i], b = bords[i + 1], m = (a + b) / 2; if (trou(m) || X(a) > W) continue;
+      const g = sol(m); c.fillStyle = "#1c4150"; c.fillRect(X(a), g, b - a + .6, H - g); c.fillStyle = "#6a9c85"; c.fillRect(X(a), g, b - a + .6, 7);
+    }
+    for (const f of fleurs) {
+      const x = X(f.x); if (x < -20 || x > W + 20 || !f.t) continue;
+      const g = sol(f.x) + 1, t = f.t * (2 - f.t), y = g - f.h * t - 3;
+      c.strokeStyle = "#7fb096"; c.lineWidth = 2; c.beginPath(); c.moveTo(x, g); c.lineTo(x, y); c.stroke();
+      for (let k = 0; k < 5; k++) rond(x + Math.cos(k * 1.257 - 1.57) * 3.6 * t, y + Math.sin(k * 1.257 - 1.57) * 3.6 * t, 2.8 * t, ["#f39a86", "#ffc98a", "#fff3e2"][f.k]);
+      rond(x, y, 2 * t, "#e8963f");
+    }
+
+    // La maison et le drapeau.
+    const mx = X(ARRIVEE + 58), mg = sol(ARRIVEE);
+    if (mx < W + 80) {
+      c.fillStyle = "#27495a"; c.fillRect(mx - 32, mg - 48, 64, 48);
+      c.beginPath(); c.moveTo(mx - 42, mg - 46); c.lineTo(mx, mg - 82); c.lineTo(mx + 42, mg - 46); c.fill();
+      c.fillStyle = "#ffd89a"; c.fillRect(mx - 22, mg - 32, 17, 32); c.fillRect(mx + 5, mg - 34, 17, 17);
+      c.fillStyle = "#27495a"; c.fillRect(mx + 12.5, mg - 34, 2, 17); c.fillRect(mx + 5, mg - 26.5, 17, 2);
+      const px = X(ARRIVEE - 42), haut = etat === "fin" ? Math.min(1, fete * 1.2) : 0, fy = mg - 24 - 66 * haut;
+      c.fillStyle = "#fff3e2"; c.fillRect(px - 1.5, mg - 98, 3, 98); rond(px, mg - 99, 4, "#ffc98a");
+      c.fillStyle = "#16323f"; c.fillRect(px + 1, fy - 1, 32, 23); coeur(px + 17, fy + 11, 7, "#f39a86");
+    }
+
+    for (const f of fenetres) {
+      const x = X(f.x); if (x < -60 || x > W + 60) continue;
+      const on = f.t >= 0, y = SOL - 92 - 34 - (on ? Math.max(0, Math.sin(Math.min(f.t * 9, Math.PI))) * 9 : 0);
+      if (on) { const h = c.createRadialGradient(x, y + 17, 8, x, y + 17, 62); h.addColorStop(0, "rgba(255,216,154,.6)"); h.addColorStop(1, "rgba(255,216,154,0)"); c.fillStyle = h; c.fillRect(x - 64, y - 47, 128, 128); }
+      c.fillStyle = on ? "#fff3e2" : "#a9c0c8"; c.fillRect(x - 20, y, 40, 34);
+      c.fillStyle = on ? "#ffc98a" : "#27495a"; for (const [a, b] of [[-16, 4], [2, 4], [-16, 19], [2, 19]]) c.fillRect(x + a, y + b, 14, 11);
+    }
+    for (const k of coeurs) { const x = X(k.x); if (x > -20 && x < W + 20) { const y = k.y + Math.sin(temps * 3 + k.x) * 2.5; coeur(x, y, 10.5, "#fff3e2"); coeur(x, y, 7.5, "#ee7f74"); } }
+    if (etat === "joue" && j.x < 400) ecrit("touche pour sauter", X(260), SOL - 74, 17, "#fff3e2");
+    for (const d of doutes) {
+      const x = X(d.x); if (x < -90 || x > W + 90 || d.t > .4) continue;
+      const t = d.t < 0 ? 0 : d.t / .4, y = SOL - 17 + Math.sin(temps * 2.4 + d.x) * 1.5;
+      c.globalAlpha = 1 - t; c.save(); c.translate(x, y + 14 * t); c.scale(1 + t * .7, 1 - t * .7);
+      for (const [a, b, q] of [[-13, 5, 11], [13, 5, 11], [0, -4, 15], [0, 6, 12]]) rond(a, b, q, "#8ea3ab");
+      rond(-6, -3, 2.4, "#16323f"); rond(6, -3, 2.4, "#16323f");
+      c.strokeStyle = "#16323f"; c.lineWidth = 2; c.lineCap = "round"; c.beginPath(); c.moveTo(-10, -9); c.lineTo(-4, -7); c.moveTo(10, -9); c.lineTo(4, -7); c.moveTo(-4, 7); c.quadraticCurveTo(0, 3, 4, 7); c.stroke();
+      c.restore(); if (d.t < 0) ecrit(d.mot, x, SOL - 46, 14, "#c3d3d9"); c.globalAlpha = 1;
+    }
+
+    // Le petit soleil.
+    const x = X(j.x), y = j.y, pas = j.sol && etat === "joue" ? Math.sin(temps * 17) : 0, saut = etat === "fin" ? Math.abs(Math.sin(fete * 5)) * 13 * Math.max(0, 1 - fete / 4) : 0;
+    const h = c.createRadialGradient(x, y - 18, 8, x, y - 18, 78); h.addColorStop(0, "rgba(255,216,154,.65)"); h.addColorStop(1, "rgba(255,216,154,0)"); c.fillStyle = h; c.fillRect(x - 80, y - 98, 160, 160);
+    if (j.nuage > 0) for (const [a, b, q] of [[-17, 5, 10], [0, 2, 14], [17, 5, 10], [0, 8, 10]]) rond(x + a, y + b + 4, q, "#fff3e2");
+    c.save(); c.translate(x, y - saut); c.scale(1 + j.ecrase * .18, 1 - j.ecrase * .22);
+    c.strokeStyle = "#a8583a"; c.lineWidth = 3.4; c.lineCap = "round"; c.beginPath(); c.moveTo(-5, -8); c.lineTo(-5 + pas * 6, -2); c.moveTo(5, -8); c.lineTo(5 - pas * 6, -2); c.stroke();
+    c.translate(0, -20 - Math.abs(pas) * 1.5); c.save(); c.rotate(temps * .7); c.strokeStyle = "#f2a94e"; c.lineWidth = 3.4;
+    for (let k = 0; k < 10; k++) { c.rotate(.6283); c.beginPath(); c.moveTo(0, -16); c.lineTo(0, -20); c.stroke(); } c.restore();
+    rond(0, 0, 14, "#ffd27f"); rond(-8, 4, 2.8, "#f39a86"); rond(10, 4, 2.8, "#f39a86");
+    c.strokeStyle = "#2b2118"; c.lineWidth = 2;
+    if (etat === "fin") { c.beginPath(); c.arc(-3, -1, 2.6, 3.3, 6.1); c.stroke(); c.beginPath(); c.arc(6, -1, 2.6, 3.3, 6.1); c.stroke(); } else { rond(-3, -2, 2.1, "#2b2118"); rond(6, -2, 2.1, "#2b2118"); }
+    c.beginPath(); c.arc(1.5, 3, 4, .35, 2.8); c.stroke(); c.restore();
+
+    for (const e of eclats) { c.globalAlpha = Math.max(0, 1 - e.t / 1.5); coeur(X(e.x), e.y, e.r, e.r > 6 ? "#ffc98a" : "#f39a86"); } c.globalAlpha = 1;
+    for (const m of mots) { c.globalAlpha = Math.min(1, (2.2 - m.t) * 2.5); ecrit(m.mot, X(m.x), m.y - Math.min(m.t, .5) * 22, 22, "#ffc98a"); } c.globalAlpha = 1;
+    if (etat === "joue") { coeur(28, 28, 12.5, "#16323f"); coeur(28, 28, 9, "#f39a86"); ecrit(String(pris), 58, 34, 18, "#fff3e2"); }
+  }
+
+  function boucle(now) {
+    const dt = Math.min((now - avant) / 1000, .05); avant = now;
+    for (let r = dt; r > 0; r -= 1 / 120) avance(Math.min(r, 1 / 120));
+    dessine();
+    if (visible && (etat === "joue" || (etat === "fin" && fete < 6))) requestAnimationFrame(boucle); else tourne = false;
+  }
+  function lancer() { if (tourne || !visible || etat === "attente") return; tourne = true; avant = performance.now(); requestAnimationFrame(boucle); }
+  function taille() { const d = Math.min(devicePixelRatio || 1, 2); W = toile.clientWidth || 390; toile.width = W * d; toile.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); dessine(); }
+
+  function demarrer() { if (etat === "fin" && fete < 1.2) return; neuf(); etat = "joue"; jeu.classList.add("joue"); $("bravo").hidden = true; lancer(); toile.focus({ preventScroll: true }); }
+  $("jouer").addEventListener("click", demarrer);
+  toile.addEventListener("pointerdown", sauter);
+  toile.addEventListener("keydown", e => { if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); if (!e.repeat) sauter(); } });
+  toile.addEventListener("contextmenu", e => e.preventDefault());
+  neuf(); taille(); addEventListener("resize", () => { if (toile.clientWidth !== W) taille(); });
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; lancer(); }, { threshold: .3 }).observe(jeu);
 })();
 </script>
 </body>
