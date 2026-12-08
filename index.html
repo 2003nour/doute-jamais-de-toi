@@ -400,6 +400,8 @@ h2 { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -.025e
   pouce.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); tenir(); } });
   pouce.addEventListener("keyup", lacher);
   pouce.addEventListener("contextmenu", e => e.preventDefault());
+  // Sur téléphone : ni loupe, ni texte sélectionné, ni zoom pendant les gestes.
+  for (const el of [buee, pouce]) el.addEventListener("touchstart", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 })();
 </script>
 <script>
@@ -577,6 +579,7 @@ h2 { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -.025e
   toile.addEventListener("pointerdown", sauter);
   toile.addEventListener("keydown", e => { if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); if (!e.repeat) sauter(); } });
   toile.addEventListener("contextmenu", e => e.preventDefault());
+  toile.addEventListener("touchstart", e => { if (etat === "joue" && e.cancelable) e.preventDefault(); }, { passive: false });
   neuf(); taille(); addEventListener("resize", () => { if (toile.clientWidth !== W) taille(); });
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; lancer(); }, { threshold: .3 }).observe(jeu);
 })();
