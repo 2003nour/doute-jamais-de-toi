@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16323f">
+<meta property="og:title" content="Doute jamais de toi">
+<meta property="og:description" content="Passe ton doigt sur la vitre.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffc98a'/%3E%3Ccircle cx='16' cy='19' r='8' fill='%23fffbea'/%3E%3Crect y='20' width='32' height='12' fill='%2316323f'/%3E%3C/svg%3E">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>Doute jamais de toi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700&family=Playwrite+FR+Moderne:wght@400&display=swap">
+<style>
+/* Une vitre embuée au lever du jour : le doigt essuie le gris, la lumière est derrière. Dessous, la nuit de la colline et des fenêtres à allumer. */
+:root {
+  color-scheme: dark;
+  --nuit: #16323f;
+  --nuit-claire: #204351;
+  --buee: #a9c0c8;
+  --aube: #ffc98a;
+  --lait: #fff3e2;
+  --encre: #2b2118;
+  --doigt: "Playwrite FR Moderne", "Snell Roundhand", "Segoe Script", cursive;
+  --voix: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { background: var(--nuit); color: var(--lait); font-family: var(--voix); font-size: 1.125rem; line-height: 1.6; -webkit-text-size-adjust: 100%; }
+p, h1, h2 { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--aube); outline-offset: 4px; }
+.lu { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.vitre { position: relative; height: 88vh; height: min(88svh, 860px); min-height: 520px; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.vitre canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#buee { touch-action: none; cursor: grab; transition: opacity 1.4s ease; }
+#gouttes { pointer-events: none; transition: opacity .6s ease; }
+.vitre.clair #buee, .vitre.clair #gouttes { opacity: 0; pointer-events: none; }
+.derriere { position: absolute; inset: auto 0 92px; display: grid; gap: 8px; text-align: center; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.derriere .fort { font-weight: 700; font-size: clamp(2.5rem, 11.4vw, 4.75rem); line-height: 1; letter-spacing: -.03em; }
+.derriere .suite { font-size: clamp(1.125rem, 4.8vw, 1.5rem); line-height: 1.35; text-wrap: balance; }
+#essuie { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); min-height: 44px; padding: 8px 20px; border: 0; border-radius: 4px; background: rgb(22 50 63 / .72); font-size: 1rem; font-weight: 500; white-space: nowrap; }
+
+.dedans { max-width: 36rem; margin-inline: auto; display: grid; gap: 88px; padding-block: 64px 96px; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+.lettre { display: grid; gap: 20px; }
+.lettre .cle { font-size: 1.625rem; line-height: 1.3; font-weight: 700; letter-spacing: -.015em; color: var(--aube); text-wrap: balance; }
+
+.lumieres { display: grid; gap: 24px; }
+h2 { font-size: 2rem; line-height: 1.1; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+.rangee { display: grid; gap: 10px; }
+details { background: var(--nuit-claire); border-radius: 4px; transition: background-color .5s ease, color .5s ease; }
+details[open] { background: var(--aube); color: var(--encre); }
+summary { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 12px 18px; font-size: 1.1875rem; font-weight: 500; line-height: 1.3; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+summary::-webkit-details-marker { display: none; }
+.carreaux { flex: none; width: 24px; height: 30px; border: 2px solid var(--buee); background: linear-gradient(var(--buee), var(--buee)) center / 2px 100% no-repeat, linear-gradient(var(--buee), var(--buee)) center / 100% 2px no-repeat; }
+details[open] .carreaux { border-color: var(--encre); background: linear-gradient(var(--encre), var(--encre)) center / 2px 100% no-repeat, linear-gradient(var(--encre), var(--encre)) center / 100% 2px no-repeat, var(--lait); }
+details p { padding: 2px 18px 22px 58px; }
+
+.main { display: grid; justify-items: center; gap: 72px; text-align: center; padding-block: 40px 0; }
+.main h2 { max-width: 15ch; }
+#pouce { position: relative; width: 128px; height: 128px; border-radius: 50%; border: 2px solid var(--aube); background: var(--nuit); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --s: .9; --o: .3; --t: .8s; }
+#pouce::before { content: ""; position: absolute; inset: -56px; border-radius: 50%; background: radial-gradient(circle, rgb(255 201 138 / .95) 0 22%, rgb(243 154 134 / .5) 46%, rgb(243 154 134 / 0) 70%); transform: scale(var(--s)); opacity: var(--o); transition: transform var(--t) ease-in-out, opacity var(--t) ease-in-out; }
+#souffle { min-height: 3.2em; font-size: 1.375rem; line-height: 1.4; font-weight: 500; text-wrap: balance; }
+.fin { font-size: 1.75rem; line-height: 1.25; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+.fin span { display: block; color: var(--aube); }
+@media (prefers-reduced-motion: reduce) {
+  #buee, #gouttes, details { transition: none; }
+  #pouce::before { transform: none; }
+}
+</style>
+
+</head>
+<body>
+<main>
+  <section class="vitre" id="vitre">
+    <h1 class="lu">Doute jamais de toi</h1>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="derriere">
+      <p class="fort">T’es incroyable.</p>
+      <p class="suite">Et moi, je sais de quoi t’es capable.</p>
+    </div>
+    <canvas id="buee" aria-hidden="true"></canvas>
+    <canvas id="gouttes" aria-hidden="true"></canvas>
+    <button id="essuie" type="button">Essuie la vitre avec ton doigt</button>
+  </section>
+
+  <div class="dedans">
+    <section class="lettre">
+      <p class="cle">Quand tu doutes, tu te regardes à travers une vitre pleine de buée.</p>
+      <p>Tout a l’air gris, et tu finis par croire que c’est toi.</p>
+      <p>Moi, je te vois de l’autre côté. Je vois tout ce que t’as déjà traversé. Je vois la force que ça t’a demandé, même les jours où t’as dit que c’était rien.</p>
+      <p>T’as le droit d’être fatiguée. T’as le droit de pleurer, de râler, de faire une pause. Ça enlève rien à ce que tu vaux.</p>
+      <p>Et le jour où t’arrives plus à croire en toi, laisse-moi le faire à ta place. J’ai de l’avance.</p>
+    </section>
+
+    <section class="lumieres">
+      <h2>Allume une fenêtre quand…</h2>
+      <div class="rangee">
+        <details><summary><span class="carreaux"></span>tu te sens nulle</summary>
+          <p>T’as eu une mauvaise journée, c’est tout. Demain matin tu seras toujours la personne que j’admire, avec les cheveux en bazar en plus.</p></details>
+        <details><summary><span class="carreaux"></span>t’as peur de pas y arriver</summary>
+          <p>Repense à toutes les fois où t’as dit « j’y arriverai jamais ». T’es toujours là. Fais juste le prochain petit pas, le reste peut attendre.</p></details>
+        <details><summary><span class="carreaux"></span>tu te compares aux autres</summary>
+          <p>Tu compares tes coulisses à leurs plus belles photos. Et puis moi, dans une pièce pleine de monde, c’est toi que je cherche.</p></details>
+        <details><summary><span class="carreaux"></span>t’en peux plus</summary>
+          <p>Pose tout. Bois un verre d’eau, mets-toi sous un plaid, et laisse ton téléphone loin de toi (après m’avoir écrit). T’as rien à prouver ce soir.</p></details>
+        <details><summary><span class="carreaux"></span>tu veux un câlin</summary>
+          <p>Ferme les yeux. Mes bras autour de toi, et on dit rien pendant une minute entière. Celui-là est à récupérer en vrai, sans date limite.</p></details>
+      </div>
+    </section>
+
+    <section class="main">
+      <h2>Pose ton pouce ici et respire avec moi</h2>
+      <button id="pouce" type="button" aria-label="Garde appuyé pour respirer avec moi"></button>
+      <p id="souffle" aria-live="polite">Garde-le appuyé.</p>
+      <p class="fin">Doute jamais de toi. <span>Moi, je doute pas une seconde.</span></p>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const vitre = $("vitre"), scene = $("scene"), buee = $("buee"), gouttes = $("gouttes"), essuie = $("essuie");
+  const sc = scene.getContext("2d"), bc = buee.getContext("2d"), gc = gouttes.getContext("2d");
+  const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Ce qui est écrit au doigt sur la vitre, un message de plus à chaque nouvelle buée.
+  const MOTS = [["Doute", "jamais", "de toi"], ["Je crois", "en toi"], ["Respire,", "ça va aller"], ["T’es", "plus forte", "que ça"]];
+  let W = 0, H = 0, tour = 0, cases = new Set(), total = 1, drops = [], anime = 0, dernier = null;
+  const CASE = 24;
+
+  function taille() {
+    const r = vitre.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    for (const [c, x] of [[scene, sc], [buee, bc], [gouttes, gc]]) {
+      c.width = Math.round(W * d); c.height = Math.round(H * d); x.setTransform(d, 0, 0, d, 0, 0);
+    }
+    total = Math.ceil(W / CASE) * Math.ceil(H / CASE);
+  }
+
+  const crete = (x, k) => Math.sin(x * .0051 + k * 2.1) * 20 + Math.sin(x * .0127 + k * 4.7) * 9 + Math.sin(x * .031 + k) * 2.5;
+
+  function peindreAube() {
+    const ciel = sc.createLinearGradient(0, 0, 0, H * .62);
+    ciel.addColorStop(0, "#f2aa95"); ciel.addColorStop(.5, "#ffc58d"); ciel.addColorStop(1, "#ffe6b8");
+    sc.fillStyle = ciel; sc.fillRect(0, 0, W, H);
+    const sx = W * .5, sy = H * .55, r = Math.min(W, H) * .15;
+    const halo = sc.createRadialGradient(sx, sy, r * .6, sx, sy, r * 4.5);
+    halo.addColorStop(0, "rgba(255,248,222,.95)"); halo.addColorStop(1, "rgba(255,236,196,0)");
+    sc.fillStyle = halo; sc.fillRect(0, 0, W, H);
+    sc.fillStyle = "#fffbea"; sc.beginPath(); sc.arc(sx, sy, r, 0, 7); sc.fill();
+    [["#dfa08a", .585], ["#9b8a8e", .62], ["#4a6b7a", .66], ["#27495a", .755], ["#16323f", .88]].forEach(([c, y], k) => {
+      sc.fillStyle = c; sc.beginPath(); sc.moveTo(0, H);
+      for (let x = 0; x <= W + 6; x += 6) sc.lineTo(x, H * y + crete(x, k));
+      sc.lineTo(W, H); sc.fill();
+    });
+    // Une petite maison, quelqu'un est debout.
+    const mx = W * .84, my = H * .66 + crete(W * .84, 2) + 3;
+    sc.fillStyle = "#27495a"; sc.fillRect(mx - 9, my - 13, 18, 15);
+    sc.beginPath(); sc.moveTo(mx - 12, my - 12); sc.lineTo(mx, my - 22); sc.lineTo(mx + 12, my - 12); sc.fill();
+    sc.fillStyle = "#ffd89a"; sc.fillRect(mx - 3, my - 9, 6, 7);
+  }
+
+  function peindreBuee() {
+    bc.globalCompositeOperation = "source-over"; bc.globalAlpha = 1;
+    const mini = document.createElement("canvas"); mini.width = 14; mini.height = 22;
+    mini.getContext("2d").drawImage(scene, 0, 0, 14, 22);
+    bc.imageSmoothingEnabled = true; bc.imageSmoothingQuality = "high";
+    bc.drawImage(mini, 0, 0, W, H);
+    bc.fillStyle = "rgba(60,87,100,.86)"; bc.fillRect(0, 0, W, H);
+    const n = Math.min(W * H / 70, 14000);
+    for (let i = 0; i < n; i++) {
+      const c = Math.random() < .6;
+      bc.fillStyle = c ? `rgba(214,230,235,${.04 + Math.random() * .1})` : `rgba(12,32,42,${.04 + Math.random() * .1})`;
+      bc.beginPath(); bc.arc(Math.random() * W, Math.random() * H, .5 + Math.random() * 1.5, 0, 7); bc.fill();
+    }
+    bc.fillStyle = bc.strokeStyle = "#000";
+    ecrire(MOTS[tour % MOTS.length]);
+    cases.clear(); drops = []; gc.clearRect(0, 0, W, H);
+  }
+
+  function ecrire(lignes) {
+    const police = getComputedStyle(document.documentElement).getPropertyValue("--doigt");
+    bc.save();
+    bc.font = `400 100px ${police}`;
+    const large = Math.max(...lignes.map(l => bc.measureText(l).width));
+    const t = Math.min(W * .76 / large * 100, H * .105, 96), pas = t * 1.62;
+    bc.font = `400 ${t}px ${police}`;
+    bc.textAlign = "center"; bc.textBaseline = "alphabetic"; bc.lineJoin = bc.lineCap = "round";
+    bc.translate(W / 2, H * .31); bc.rotate(-.05);
+    bc.globalCompositeOperation = "destination-out";
+    lignes.forEach((l, i) => {
+      const y = (i - (lignes.length - 1) / 2) * pas + t * .3, x = (i % 2 ? 1 : -1) * W * .015;
+      bc.globalAlpha = .25; bc.lineWidth = t * .13; bc.strokeText(l, x, y); bc.lineWidth = t * .1; bc.strokeText(l, x, y);
+      bc.globalAlpha = 1; bc.lineWidth = t * .07; bc.strokeText(l, x, y); bc.fillText(l, x, y);
+    });
+    bc.restore();
+  }
+
+  // Les lettres coulent un peu : une goutte part du bas d'un trait.
+  function coulures() {
+    if (calme) return;
+    const d = buee.width / W, haut = Math.round(H * .58 * d);
+    for (let i = 0; i < 6; i++) {
+      const x = W * (.2 + .6 * (i + Math.random()) / 6);
+      const px = bc.getImageData(Math.round(x * d), 0, 1, haut).data;
+      for (let y = haut - 1; y > 0; y--) if (px[y * 4 + 3] < 40) { goutte(x, y / d, 900 + i * 500 + Math.random() * 600); break; }
+    }
+  }
+  function goutte(x, y, attente = 0) {
+    if (calme || drops.length > 26) return;
+    drops.push({ x, y, r: 1.6 + Math.random() * 1.6, v: 0, fin: y + 50 + Math.random() * H * .3, t: performance.now() + attente });
+    if (!anime) anime = requestAnimationFrame(couler);
+  }
+  function couler(now) {
+    gc.clearRect(0, 0, W, H);
+    for (const g of drops) {
+      if (now < g.t) continue;
+      g.v = Math.random() < .03 ? .1 : Math.min(g.v + .03, 1.7);
+      g.y += g.v; g.x += (Math.random() - .5) * .35;
+      bc.save(); bc.globalCompositeOperation = "destination-out"; bc.globalAlpha = .55;
+      bc.beginPath(); bc.arc(g.x, g.y, g.r * .8, 0, 7); bc.fill(); bc.restore();
+      gc.fillStyle = "rgba(24,50,62,.55)"; gc.beginPath(); gc.ellipse(g.x, g.y, g.r, g.r * 1.5, 0, 0, 7); gc.fill();
+      gc.fillStyle = "rgba(255,246,228,.9)"; gc.beginPath(); gc.arc(g.x - g.r * .25, g.y + g.r * .5, g.r * .45, 0, 7); gc.fill();
+    }
+    drops = drops.filter(g => g.y < g.fin && g.y < H);
+    if (!drops.length) gc.clearRect(0, 0, W, H);
+    anime = drops.length ? requestAnimationFrame(couler) : 0;
+  }
+
+  function passer(a, b) {
+    const l = Math.max(60, Math.min(W * .16, 110));
+    bc.save(); bc.globalCompositeOperation = "destination-out"; bc.lineCap = "round";
+    for (const [w, o] of [[l, .35], [l * .86, .6], [l * .72, 1]]) {
+      bc.globalAlpha = o; bc.lineWidth = w; bc.beginPath(); bc.moveTo(a.x, a.y); bc.lineTo(b.x + .01, b.y); bc.stroke();
+    }
+    bc.restore();
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 12) + 1, r = l * .4;
+    for (let i = 0; i <= n; i++) {
+      const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n;
+      for (let u = -r; u <= r; u += CASE / 2) for (let v = -r; v <= r; v += CASE / 2) {
+        const X = x + u, Y = y + v;
+        if (u * u + v * v <= r * r && X >= 0 && Y >= 0 && X < W && Y < H) cases.add(Math.floor(X / CASE) + "," + Math.floor(Y / CASE));
+      }
+    }
+    if (Math.random() < .12) goutte(b.x + (Math.random() - .5) * l * .5, b.y + l * .42, 200);
+    if (cases.size / total > .42) eclaircir();
+  }
+  function eclaircir() {
+    dernier = null;
+    vitre.classList.add("clair"); essuie.textContent = "Remets de la buée";
+  }
+  const ou = e => { const r = vitre.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  buee.addEventListener("pointerdown", e => { dernier = ou(e); try { buee.setPointerCapture(e.pointerId); } catch (_) {} passer(dernier, dernier); });
+  buee.addEventListener("pointermove", e => { if (!dernier) return; const p = ou(e); const a = dernier; dernier = p; passer(a, p); });
+  for (const n of ["pointerup", "pointercancel"]) buee.addEventListener(n, () => { dernier = null; });
+
+  essuie.addEventListener("click", () => {
+    if (!vitre.classList.contains("clair")) return eclaircir();
+    tour++; peindreBuee(); vitre.classList.remove("clair");
+    essuie.textContent = "Essuie la vitre avec ton doigt"; coulures();
+  });
+
+  function tout() { taille(); peindreAube(); peindreBuee(); }
+  tout();
+  const police = document.fonts?.load ? document.fonts.load('400 60px "Playwrite FR Moderne"', "Doute jamais de toi ça ’") : Promise.resolve();
+  Promise.race([police.catch(() => {}), new Promise(f => setTimeout(f, 4000))]).then(() => { if (!cases.size) peindreBuee(); coulures(); });
+  addEventListener("resize", () => { const r = vitre.getBoundingClientRect(); if (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 1) tout(); });
+
+  // Le pouce : deux grandes respirations.
+  const pouce = $("pouce"), souffle = $("souffle");
+  const PAS = [["Inspire…", 4000, 1.5, 1], ["Souffle…", 5000, .9, .45], ["Encore. Inspire…", 4000, 1.5, 1], ["Et souffle…", 5000, .9, .45]];
+  let minuteur = 0, tenu = false;
+  const lueur = (s, o, t) => { pouce.style.setProperty("--t", t + "ms"); pouce.style.setProperty("--s", s); pouce.style.setProperty("--o", o); };
+  function etape(i) {
+    if (i === PAS.length) { tenu = false; souffle.textContent = "Voilà. Je suis là, et je bouge pas."; lueur(1.5, 1, 2500); return; }
+    const [mot, t, s, o] = PAS[i];
+    souffle.textContent = mot; lueur(s, o, t); minuteur = setTimeout(etape, t, i + 1);
+  }
+  const tenir = () => { if (tenu) return; tenu = true; clearTimeout(minuteur); etape(0); };
+  const lacher = () => { if (!tenu) return; tenu = false; clearTimeout(minuteur); souffle.textContent = "Reste encore un peu, si tu veux."; lueur(.9, .3, 900); };
+  pouce.addEventListener("pointerdown", e => { try { pouce.setPointerCapture(e.pointerId); } catch (_) {} tenir(); });
+  for (const n of ["pointerup", "pointercancel", "blur"]) pouce.addEventListener(n, lacher);
+  pouce.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); tenir(); } });
+  pouce.addEventListener("keyup", lacher);
+  pouce.addEventListener("contextmenu", e => e.preventDefault());
+})();
+</script>
+</body>
+</html>
