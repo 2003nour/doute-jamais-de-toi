@@ -59,8 +59,10 @@ summary::-webkit-details-marker { display: none; }
 details[open] .carreaux { border-color: var(--encre); background: linear-gradient(var(--encre), var(--encre)) center / 2px 100% no-repeat, linear-gradient(var(--encre), var(--encre)) center / 100% 2px no-repeat, var(--lait); }
 details p { padding: 2px 18px 22px 58px; }
 
-.main { display: grid; justify-items: center; gap: 72px; text-align: center; padding-block: 40px 0; }
+.main { display: grid; justify-items: center; gap: 56px; text-align: center; padding-block: 40px 0; }
 .main h2 { max-width: 15ch; }
+.pot { display: grid; justify-items: center; max-width: 100%; }
+#fleur { width: 340px; max-width: 100%; aspect-ratio: 340 / 380; margin-bottom: -6px; display: block; pointer-events: none; }
 #pouce { position: relative; width: 128px; height: 128px; border-radius: 50%; border: 2px solid var(--aube); background: var(--nuit); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; --s: .9; --o: .3; --t: .8s; }
 #pouce::before { content: ""; position: absolute; inset: -56px; border-radius: 50%; background: radial-gradient(circle, rgb(255 201 138 / .95) 0 22%, rgb(243 154 134 / .5) 46%, rgb(243 154 134 / 0) 70%); transform: scale(var(--s)); opacity: var(--o); transition: transform var(--t) ease-in-out, opacity var(--t) ease-in-out; }
 #souffle { min-height: 3.2em; font-size: 1.375rem; line-height: 1.4; font-weight: 500; text-wrap: balance; }
@@ -116,9 +118,12 @@ details p { padding: 2px 18px 22px 58px; }
     </section>
 
     <section class="main">
-      <h2>Pose ton pouce ici et respire avec moi</h2>
+      <h2>Pose ton pouce et respire avec moi</h2>
+      <div class="pot">
+      <canvas id="fleur" role="img" aria-label="Une fleur qui s’ouvre quand tu respires"></canvas>
       <button id="pouce" type="button" aria-label="Garde appuyé pour respirer avec moi"></button>
-      <p id="souffle" aria-live="polite">Garde-le appuyé.</p>
+      </div>
+      <p id="souffle" aria-live="polite">Garde-le appuyé, la fleur s’ouvre avec toi.</p>
       <p class="fin">Doute jamais de toi. <span>Moi, je doute pas une seconde.</span></p>
       <p class="signature">Nour, <span>l’amour de ta vie</span></p>
     </section>
@@ -274,18 +279,124 @@ details p { padding: 2px 18px 22px 58px; }
   Promise.race([police.catch(() => {}), new Promise(f => setTimeout(f, 4000))]).then(() => { if (!cases.size) peindreBuee(); coulures(); });
   addEventListener("resize", () => { const r = vitre.getBoundingClientRect(); if (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 1) tout(); });
 
-  // Le pouce : deux grandes respirations.
+  // La fleur : des pétales en volume (angle d'or), du bouton fermé à la fleur ouverte.
+  const fleur = $("fleur"), fc = fleur.getContext("2d"), N = 34, S = 20, OR = 2.39996;
+  let p = 0, vu = p;
+  const borne = x => Math.max(0, Math.min(1, x)), doux = x => x * x * (3 - 2 * x), mele = (a, b, t) => a + (b - a) * t;
+  const teinte = (a, b, t) => `rgb(${a.map((v, k) => Math.round(mele(v, b[k], t)))})`;
+  fleur.width = 680; fleur.height = 760;
+
+  function feuille(x, y, cap, l) {
+    if (l < 2) return;
+    fc.save(); fc.translate(x, y); fc.rotate(cap);
+    for (const [c, k] of [["#7fb096", -1], ["#558371", 1]]) {
+      fc.fillStyle = c; fc.beginPath(); fc.moveTo(0, 0);
+      fc.bezierCurveTo(l * .3, k * l * .3, l * .72, k * l * .24, l, 0); fc.quadraticCurveTo(l * .5, -l * .05, 0, 0); fc.fill();
+    }
+    fc.restore();
+  }
+
+  function dessinerFleur(q, temps) {
+    fc.setTransform(2, 0, 0, 2, 0, 0); fc.clearRect(0, 0, 340, 380);
+    const g = doux(borne(q * 1.5)), vent = calme ? 0 : Math.sin(temps / 1700) * 4 * (.4 + g);
+    const pied = { x: 170, y: 380 }, tete = { x: 170 + vent + 6 * g, y: mele(262, 158, g) };
+    const c1 = { x: 150, y: mele(345, 310, g) }, c2 = { x: 186 + vent * .4, y: mele(305, 235, g) };
+    const tige = t => ["x", "y"].map(k => (1 - t) ** 3 * pied[k] + 3 * (1 - t) ** 2 * t * c1[k] + 3 * (1 - t) * t * t * c2[k] + t ** 3 * tete[k]);
+    fc.strokeStyle = "#6a9c85"; fc.lineWidth = mele(4.5, 6, g); fc.lineCap = "round";
+    fc.beginPath(); fc.moveTo(pied.x, pied.y); fc.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, tete.x, tete.y); fc.stroke();
+    feuille(...tige(.3), -2.62 + vent * .006, mele(26, 84, g));
+    feuille(...tige(.46), -.5 + vent * .006, mele(16, 72, doux(borne(q * 1.6 - .2))));
+
+    const e = mele(.2, .98, doux(q)), ce = Math.cos(e), se = Math.sin(e), T = mele(60, 112, doux(q));
+    const voir = (x, y, z) => [tete.x + x * T, tete.y - (y * ce - z * se) * T];
+    if (q > .5) {
+      const h = fc.createRadialGradient(tete.x, tete.y, 10, tete.x, tete.y, 154);
+      h.addColorStop(0, `rgba(255,201,138,${.42 * (q - .5) * 2})`); h.addColorStop(1, "rgba(255,201,138,0)");
+      fc.fillStyle = h; fc.fillRect(0, 0, 340, 380);
+    }
+    const morceaux = [];
+    for (let n = 0; n < N; n++) {
+      const k = n / (N - 1), o = doux(borne(q * 1.45 - k * .45)), a = n * OR;
+      const L = mele(1, .5, k) * mele(.86, 1, o), large = mele(.36, .19, k) * mele(.95, 1, o);
+      const debut = mele(mele(.95, .7, k), mele(1.22, .78, k), o), bout = mele(-.75, mele(1.62, .86, k), o);
+      const ca = Math.cos(a), sa = Math.sin(a), G = [], M = [], D = [];
+      let R = .03, Y = 0, prof = 0, der = 0;
+      for (let i = 0; i <= S; i++) {
+        const u = 1 - (1 - i / S) ** 1.9, th = mele(debut, bout, u);
+        if (i) { R += Math.sin(th) * L * (u - der); Y += Math.cos(th) * L * (u - der); der = u; }
+        const w = large * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, .9))), .6) * (i ? 1 : 0), creux = w * .32;
+        const ri = R - Math.cos(th) * creux, yi = Y + Math.sin(th) * creux;
+        M.push(voir(R * ca, Y, R * sa));
+        G.push(voir(ri * ca - w * sa, yi, ri * sa + w * ca)); D.push(voir(ri * ca + w * sa, yi, ri * sa - w * ca));
+        if (i === 7) prof = R * sa * ce + Y * se + o * k * 1.5;
+      }
+      morceaux.push({ prof, G, M, D, k, ombre: .5 + .5 * Math.sin(a) });
+    }
+    morceaux.push({ prof: 99, coeur: doux(borne(q * 2.4 - 1.4)) });
+    morceaux.sort((a, b) => a.prof - b.prof);
+    for (const m of morceaux) {
+      if (m.coeur !== undefined) {
+        if (m.coeur < .02) continue;
+        const [x0, y0] = voir(0, .13, 0), rc = .2 * T * m.coeur;
+        fc.fillStyle = "#c4663f"; fc.beginPath(); fc.ellipse(x0, y0, rc, rc * se, 0, 0, 7); fc.fill();
+        for (let n = 0; n < 60; n++) {
+          const f = Math.sqrt((n + .5) / 60), rr = .22 * f * m.coeur, [x, y] = voir(rr * Math.cos(n * OR), .13 + .07 * (1 - f * f), rr * Math.sin(n * OR));
+          fc.fillStyle = f > .72 ? "#fff3e2" : n % 2 ? "#f2a94e" : "#ffc98a"; fc.beginPath(); fc.arc(x, y, (f > .72 ? 1.7 : 2) * m.coeur, 0, 7); fc.fill();
+        }
+        continue;
+      }
+      const base = teinte([176, 70, 82], [236, 140, 96], m.k);
+      for (const [bord, clair] of [[m.G, 0], [m.D, .16]]) {
+        const bout = teinte([246, 150, 136], [255, 226, 178], borne(m.k * .85 + clair + m.ombre * .1));
+        const d = fc.createLinearGradient(...m.M[0], m.M[S][0] + .01, m.M[S][1]);
+        d.addColorStop(0, base); d.addColorStop(.75, bout); d.addColorStop(1, teinte([252, 184, 164], [255, 243, 226], m.k));
+        fc.fillStyle = fc.strokeStyle = d; fc.lineWidth = .7; fc.lineJoin = "round";
+        fc.beginPath(); bord.forEach(([x, y], i) => i ? fc.lineTo(x, y) : fc.moveTo(x, y));
+        for (let i = S; i >= 0; i--) fc.lineTo(...m.M[i]);
+        fc.closePath(); fc.fill(); fc.stroke();
+      }
+      fc.strokeStyle = "rgba(120,40,52,.2)"; fc.lineWidth = .8;
+      fc.beginPath(); m.G.concat(m.D.slice().reverse()).forEach(([x, y], i) => i ? fc.lineTo(x, y) : fc.moveTo(x, y)); fc.stroke();
+    }
+    fc.fillStyle = "#6a9c85"; if (q < .45) { fc.beginPath(); fc.ellipse(tete.x, tete.y + 4, 7, 5, 0, 0, 7); fc.fill(); }
+    // Le calice tient le bouton tant qu'il est fermé.
+    const cal = 1 - doux(borne(q * 2.2));
+    if (cal > .02) for (const k of [-1, 1, 0]) {
+      fc.fillStyle = k ? "#558371" : "#7fb096"; fc.beginPath(); fc.moveTo(tete.x - 5, tete.y + 5);
+      fc.quadraticCurveTo(tete.x + k * 24 - 9, tete.y - 10 * cal, tete.x + k * 17, tete.y - 29 * cal);
+      fc.quadraticCurveTo(tete.x + k * 18 + 9, tete.y - 6 * cal, tete.x + 5, tete.y + 5); fc.fill();
+    }
+  }
+
+  // Le pouce : on respire ensemble. La fleur s'ouvre surtout en inspirant, et ne se referme jamais.
   const pouce = $("pouce"), souffle = $("souffle");
-  const PAS = [["Inspire…", 4000, 1.5, 1], ["Souffle…", 5000, .9, .45], ["Encore. Inspire…", 4000, 1.5, 1], ["Et souffle…", 5000, .9, .45]];
-  let minuteur = 0, tenu = false;
+  const PAS = [["Inspire…", 4000, 1.5, 1, .09], ["Souffle…", 5000, .9, .45, .028], ["Encore. Inspire…", 4000, 1.5, 1, .09], ["Et souffle…", 5000, .9, .45, .028]];
+  const FIN = "Voilà, elle est pour toi. Et moi, je bouge pas.";
+  let minuteur = 0, tenu = false, pousse = 0, avant = 0, visible = false;
   const lueur = (s, o, t) => { pouce.style.setProperty("--t", t + "ms"); pouce.style.setProperty("--s", s); pouce.style.setProperty("--o", o); };
   function etape(i) {
-    if (i === PAS.length) { tenu = false; souffle.textContent = "Voilà. Je suis là, et je bouge pas."; lueur(1.5, 1, 2500); return; }
-    const [mot, t, s, o] = PAS[i];
-    souffle.textContent = mot; lueur(s, o, t); minuteur = setTimeout(etape, t, i + 1);
+    const [mot, t, s, o, v] = PAS[i % PAS.length];
+    souffle.textContent = mot; lueur(s, o, t); pousse = v; minuteur = setTimeout(etape, t, i + 1);
   }
+  function eclose() { tenu = false; clearTimeout(minuteur); souffle.textContent = FIN; lueur(1.5, 1, 2500); }
   const tenir = () => { if (tenu) return; tenu = true; clearTimeout(minuteur); etape(0); };
-  const lacher = () => { if (!tenu) return; tenu = false; clearTimeout(minuteur); souffle.textContent = "Reste encore un peu, si tu veux."; lueur(.9, .3, 900); };
+  const lacher = () => {
+    if (!tenu) return;
+    if (p >= 1) return eclose();
+    tenu = false; clearTimeout(minuteur); souffle.textContent = "Elle t’attend. Reste encore un peu, si tu veux."; lueur(.9, .3, 900);
+  };
+  function vivre(now) {
+    const dt = Math.min((now - avant) / 1000, .1); avant = now;
+    if (tenu && p < 1) { p = Math.min(1, p + pousse * dt); if (p > .985) { p = 1; eclose(); } }
+    vu += (p - vu) * Math.min(1, dt * 3);
+    dessinerFleur(vu, now);
+    if (visible) requestAnimationFrame(vivre);
+  }
+  dessinerFleur(vu, 0);
+  new IntersectionObserver(([e]) => {
+    const deja = visible; visible = e.isIntersecting;
+    if (visible && !deja) { avant = performance.now(); requestAnimationFrame(vivre); }
+  }).observe(fleur.parentElement);
   pouce.addEventListener("pointerdown", e => { try { pouce.setPointerCapture(e.pointerId); } catch (_) {} tenir(); });
   for (const n of ["pointerup", "pointercancel", "blur"]) pouce.addEventListener(n, lacher);
   pouce.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); tenir(); } });
